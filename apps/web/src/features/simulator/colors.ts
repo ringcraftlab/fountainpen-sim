@@ -29,6 +29,10 @@ const RAW: Omit<ColorSwatch, 'sortOrder' | 'locations'>[] = [
   { id: 'red',              name: 'レッド',             hex: '#d33a3a', category: 'solid',  status: 'ACTIVE' },
   { id: 'blue',             name: 'ブルー',             hex: '#3a5ab8', category: 'solid',  status: 'ACTIVE' },
   { id: 'clear_taupe',      name: 'クリアトープ',       hex: '#a89a88', category: 'clear',  status: 'ACTIVE' },
+  // 星柄の蓋 (蓋パーツ専用)
+  { id: 'star_clear',       name: '星柄 クリア',        hex: '#e5e7eb', category: 'clear',  status: 'ACTIVE', partTypes: ['cap'], print: 'stars', printColor: 'silver' },
+  { id: 'star_blue_green',  name: '星柄 ブルーグリーン', hex: '#3e6669', category: 'solid',  status: 'ACTIVE', partTypes: ['cap'], print: 'stars', printColor: 'gold' },
+  { id: 'star_pink',        name: '星柄 ピンク',        hex: '#e6bfc0', category: 'solid',  status: 'ACTIVE', partTypes: ['cap'], print: 'stars', printColor: 'gold' },
 ];
 
 /** 種色 seed。sortOrder は配列順、locations は全店舗デフォルト。 */

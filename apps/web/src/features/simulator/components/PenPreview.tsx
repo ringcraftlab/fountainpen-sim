@@ -2,6 +2,7 @@ import type { MetalColor, Part, PartType, PartsSelection } from '@/types/domain'
 import { METAL_COLORS } from '@/types/domain';
 import { cn } from '@/lib/utils';
 import { PartShape } from './PartShape';
+import { PartPrint } from './PartPrint';
 
 interface PenPreviewProps {
   selection: PartsSelection;
@@ -50,6 +51,11 @@ function PenStack({
               metalHex={metalFor(part, metalHex)}
               opacity={partOpacity(part)}
             />
+            {part?.print && (
+              <div className="absolute inset-0">
+                <PartPrint type={type} print={part.print} printColor={part.printColor ?? 'gold'} />
+              </div>
+            )}
           </div>
         );
       })}

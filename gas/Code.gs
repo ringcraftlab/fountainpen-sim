@@ -32,7 +32,7 @@ const SHEET_INVENTORY = 'inventory';
 const SHEET_LOCATIONS = 'locations';
 
 const HEADERS = {
-  colors:      ['id', 'name', 'hex', 'category', 'status', 'sortOrder', 'locations', 'note'],
+  colors:      ['id', 'name', 'hex', 'category', 'status', 'sortOrder', 'locations', 'note', 'partTypes', 'print', 'printColor'],
   collections: ['id', 'name', 'parts_json', 'metalColor', 'kind', 'comment', 'createdAt'],
   inventory:   ['partId', 'owned', 'wishlist'],
   locations:   ['id', 'name', 'active'],
@@ -269,6 +269,15 @@ function upsertColor(params) {
       sortOrder = max + 10;
     }
   }
+  const partTypes = (params.partTypes || []).filter(function (t) { return PART_TYPES.indexOf(t) >= 0; });
+  const print = params.print || '';
+  if (['', 'stars'].indexOf(print) < 0) {
+    throw makeError('validation', 'print must be empty or stars');
+  }
+  const printColor = print ? (params.printColor || 'gold') : '';
+  if (print && ['gold', 'silver'].indexOf(printColor) < 0) {
+    throw makeError('validation', 'printColor must be gold/silver');
+  }
   const record = {
     id: String(params.id),
     name: String(params.name),
@@ -278,7 +287,11 @@ function upsertColor(params) {
     sortOrder: sortOrder,
     locations: (params.locations || []).join(','),
     note: String(params.note || ''),
+    partTypes: partTypes.join(','),
+    print: print,
+    printColor: printColor,
   };
+  ensureHeaders(SHEET_COLORS); // partTypes / print 列が無い古いシートでも保存できるように
   upsertRow(SHEET_COLORS, 'id', record);
   return rowToColor(record);
 }
@@ -307,6 +320,9 @@ function rowToColor(row) {
     sortOrder: Number(row.sortOrder || 0),
     locations: String(row.locations || '').split(',').map(function (s) { return s.trim(); }).filter(function (s) { return s; }),
     note: row.note ? String(row.note) : undefined,
+    partTypes: String(row.partTypes || '').split(',').map(function (s) { return s.trim(); }).filter(function (s) { return PART_TYPES.indexOf(s) >= 0; }),
+    print: row.print ? String(row.print) : undefined,
+    printColor: row.print ? String(row.printColor || 'gold') : undefined,
   };
 }
 
@@ -320,7 +336,9 @@ function partsFromColors(colors) {
     const type = PART_TYPES[ti];
     for (let ci = 0; ci < colors.length; ci++) {
       const c = colors[ci];
-      parts.push({
+      // partTypes 指定がある色は、その種別にだけ出す (星柄の蓋など)
+      if (c.partTypes && c.partTypes.length > 0 && c.partTypes.indexOf(type) < 0) continue;
+      const part = {
         id: PART_PREFIX[type] + '-' + c.id,
         type: type,
         name: c.name,
@@ -328,8 +346,13 @@ function partsFromColors(colors) {
         colorKind: c.category,
         currentAvailable: c.status === 'ACTIVE',
         locations: c.locations,
-        tags: [c.category],
-      });
+        tags: c.print ? [c.category, c.print] : [c.category],
+      };
+      if (c.print) {
+        part.print = c.print;
+        part.printColor = c.printColor || 'gold';
+      }
+      parts.push(part);
     }
   }
   return parts;
@@ -459,9 +482,29 @@ function migrateSheets() {
   if (!ss.getSheetByName(SHEET_COLLECTIONS)) { createCollectionsSheet(ss); created.push(SHEET_COLLECTIONS); }
   if (!ss.getSheetByName(SHEET_INVENTORY)) { createInventorySheet(ss); created.push(SHEET_INVENTORY); }
   if (!ss.getSheetByName(SHEET_LOCATIONS)) { createLocationsSheetWithSeed(ss); created.push(SHEET_LOCATIONS + ' (種データ投入)'); }
+  [SHEET_COLORS, SHEET_COLLECTIONS, SHEET_INVENTORY, SHEET_LOCATIONS].forEach(function (name) {
+    ensureHeaders(name).forEach(function (h) { created.push(name + '.' + h + ' (列)'); });
+  });
   const oldParts = ss.getSheetByName('parts');
   if (oldParts) { ss.deleteSheet(oldParts); Logger.log('migrateSheets: 旧 parts シート削除'); }
   Logger.log('migrateSheets: ' + (created.length === 0 ? '変更なし' : '追加 [' + created.join(', ') + ']'));
+}
+
+/**
+ * 既存シートに足りない列を右端に足し、足した列名を返す。
+ * 列はヘッダー名で解決するので位置は問わない。
+ */
+function ensureHeaders(name) {
+  const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  if (!s) return [];
+  const header = s.getRange(1, 1, 1, Math.max(1, s.getLastColumn())).getValues()[0];
+  const added = [];
+  HEADERS[name].forEach(function (h) {
+    if (header.indexOf(h) >= 0) return;
+    s.getRange(1, s.getLastColumn() + 1).setValue(h);
+    added.push(h);
+  });
+  return added;
 }
 
 function resetSheets(confirmation) {

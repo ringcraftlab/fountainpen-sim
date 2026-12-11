@@ -138,6 +138,7 @@
             <th style="width:40px">色</th>
             <th>名前</th>
             <th>カテゴリ</th>
+            <th>パーツ・柄</th>
             <th>状態</th>
             <th>販売場所</th>
             <th>備考</th>
@@ -182,6 +183,23 @@
               <option value="milky">milky (乳白)</option>
               <option value="clear">clear (透明)</option>
             </select>
+          </div>
+          <div class="form-field">
+            <label>出るパーツ (すべて外すと全パーツ)</label>
+            <div id="f-parttypes-checks" style="display:flex; flex-wrap:wrap; gap:12px; padding:6px 0;"></div>
+          </div>
+          <div class="form-field">
+            <label>柄</label>
+            <div class="hex-row">
+              <select id="f-print" onchange="syncPrintColor()">
+                <option value="">無地</option>
+                <option value="stars">星柄</option>
+              </select>
+              <select id="f-print-color">
+                <option value="gold">金の印刷</option>
+                <option value="silver">銀の印刷</option>
+              </select>
+            </div>
           </div>
           <div class="form-field">
             <label>販売場所</label>
@@ -237,6 +255,39 @@
       }).join('');
     }
 
+    const PART_TYPE_OPTIONS = [
+      ['cap_top', '蓋栓'], ['cap', '蓋'], ['grip', '大先'], ['barrel', '胴'], ['barrel_end', '尾栓'],
+    ];
+
+    function renderPartTypeChecks(selected) {
+      const el = document.getElementById('f-parttypes-checks');
+      const sel = new Set(selected || []);
+      el.innerHTML = PART_TYPE_OPTIONS.map(function(o) {
+        const checked = sel.has(o[0]) ? 'checked' : '';
+        return '<label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">' +
+          '<input type="checkbox" value="' + o[0] + '" ' + checked + '>' + o[1] +
+        '</label>';
+      }).join('');
+    }
+
+    function getSelectedPartTypes() {
+      const boxes = document.querySelectorAll('#f-parttypes-checks input[type="checkbox"]:checked');
+      const v = Array.from(boxes).map(function(b) { return b.value; });
+      return v.length === PART_TYPE_OPTIONS.length ? [] : v; // 全部 = 指定なし
+    }
+
+    function syncPrintColor() {
+      document.getElementById('f-print-color').disabled = !document.getElementById('f-print').value;
+    }
+
+    function describeParts(c) {
+      const types = (c.partTypes || []);
+      const names = types.length === 0 ? '全パーツ'
+        : PART_TYPE_OPTIONS.filter(function(o) { return types.indexOf(o[0]) >= 0; }).map(function(o) { return o[1]; }).join('・');
+      if (!c.print) return names;
+      return names + ' / 星柄(' + (c.printColor === 'silver' ? '銀' : '金') + ')';
+    }
+
     function getSelectedLocations() {
       const boxes = document.querySelectorAll('#f-locations-checks input[type="checkbox"]:checked');
       return Array.from(boxes).map(function(b) { return b.value; });
@@ -258,7 +309,7 @@
         return true;
       });
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty">該当する色がありません</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty">該当する色がありません</td></tr>';
         return;
       }
       tbody.innerHTML = items.map(function(c) {
@@ -267,6 +318,7 @@
           '<td><span class="chip" style="background:' + escapeAttr(c.hex) + '"></span></td>' +
           '<td><button class="name-btn" onclick="showEdit(\'' + escapeAttr(c.id) + '\')">' + escapeHtml(c.name) + '</button></td>' +
           '<td>' + escapeHtml(c.category) + '</td>' +
+          '<td>' + escapeHtml(describeParts(c)) + '</td>' +
           '<td><span class="status-badge ' + (isDisc ? 'discontinued' : 'active') + '">' + (isDisc ? '廃盤' : '販売中') + '</span></td>' +
           '<td>' + escapeHtml((c.locations || []).map(function(id){ return locationMap[id] || id; }).join(', ')) + '</td>' +
           '<td>' + escapeHtml(c.note || '') + '</td>' +
@@ -298,6 +350,10 @@
       document.getElementById('f-color').value = '#c0c0c0';
       document.getElementById('f-category').value = 'solid';
       renderLocationChecks(allLocations.map(function(l) { return l.id; })); // 全店舗チェック
+      renderPartTypeChecks(PART_TYPE_OPTIONS.map(function(o) { return o[0]; })); // 全パーツ
+      document.getElementById('f-print').value = '';
+      document.getElementById('f-print-color').value = 'gold';
+      syncPrintColor();
       document.getElementById('f-note').value = '';
       hideError();
       document.getElementById('modal').style.display = 'flex';
@@ -315,6 +371,10 @@
       document.getElementById('f-color').value = c.hex;
       document.getElementById('f-category').value = c.category;
       renderLocationChecks(c.locations || []);
+      renderPartTypeChecks((c.partTypes && c.partTypes.length) ? c.partTypes : PART_TYPE_OPTIONS.map(function(o) { return o[0]; }));
+      document.getElementById('f-print').value = c.print || '';
+      document.getElementById('f-print-color').value = c.printColor || 'gold';
+      syncPrintColor();
       document.getElementById('f-note').value = c.note || '';
       hideError();
       document.getElementById('modal').style.display = 'flex';
@@ -341,6 +401,9 @@
         category: document.getElementById('f-category').value,
         status: 'ACTIVE',
         locations: getSelectedLocations(),
+        partTypes: getSelectedPartTypes(),
+        print: document.getElementById('f-print').value,
+        printColor: document.getElementById('f-print-color').value,
         note: document.getElementById('f-note').value.trim(),
       };
       google.script.run

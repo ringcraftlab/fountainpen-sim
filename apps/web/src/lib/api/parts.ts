@@ -13,12 +13,13 @@ const PREFIX: Record<PartType, string> = {
 
 /**
  * 色 (ColorSwatch) の一覧から Part の一覧を派生生成する。
- * 1色 × 5パーツタイプ = 5 Part。全実装 (mock / local / gas) で共有する。
+ * 1色 × 5パーツタイプ = 5 Part (partTypes 指定があればその種別だけ)。全実装 (mock / local / gas) で共有する。
  */
 export function partsFromColors(colors: ColorSwatch[]): Part[] {
   const parts: Part[] = [];
   for (const type of PART_TYPES) {
     for (const c of colors) {
+      if (c.partTypes && c.partTypes.length > 0 && !c.partTypes.includes(type)) continue;
       parts.push({
         id: `${PREFIX[type]}-${c.id}`,
         type,
@@ -27,7 +28,8 @@ export function partsFromColors(colors: ColorSwatch[]): Part[] {
         colorKind: c.category,
         currentAvailable: c.status === 'ACTIVE',
         locations: c.locations,
-        tags: [c.category],
+        tags: c.print ? [c.category, c.print] : [c.category],
+        ...(c.print ? { print: c.print, printColor: c.printColor ?? 'gold' } : {}),
       });
     }
   }

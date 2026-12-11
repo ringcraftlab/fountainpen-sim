@@ -17,8 +17,14 @@
 - **sortOrder**: 数値、小さい順に表示
 - **locations**: 販売店舗ID をカンマ区切り (`lab,ankora,bungujoshi`)
 - **note**: イベント名や備考など任意
+- **partTypes**: この色が出るパーツをカンマ区切り (`cap` など)。空欄なら全5パーツ
+- **print**: 印刷柄。空欄 = 無地、`stars` = 星柄
+- **printColor**: 印刷の色 `gold` / `silver` (print があるときだけ)
 
-**新色追加はこのシートに 1 行足すだけ。** 5パーツタイプは GAS が自動生成する。
+例: 星柄の蓋は `partTypes=cap`, `print=stars`, `printColor=gold`(クリアは `silver`)。
+古いシートに列が無い場合は `migrateSheets()` を実行するか、管理画面から保存すると自動で列が足される。
+
+**新色追加はこのシートに 1 行足すだけ。** パーツは GAS が自動生成する (partTypes が空なら5種類すべて)。
 
 ## `collections`
 

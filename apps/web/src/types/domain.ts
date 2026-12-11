@@ -34,6 +34,12 @@ export const METAL_COLORS: { id: MetalColor; name: string; hex: string }[] = [
  */
 export type ColorKind = 'solid' | 'milky' | 'clear';
 
+/** 印刷柄。現状は星柄のみ。 */
+export type PrintPattern = 'stars';
+
+/** 印刷の色 (金 / 銀)。金属パーツの色とは独立に、商品ごとに決まっている。 */
+export type PrintColor = MetalColor;
+
 /** 色の販売ステータス。DISCONTINUED は廃盤扱い。 */
 export type ColorStatus = 'ACTIVE' | 'DISCONTINUED';
 
@@ -48,6 +54,12 @@ export interface ColorSwatch {
   locations: string[];
   /** イベント名など任意メモ */
   note?: string;
+  /** この色が出るパーツ種別。未指定・空配列は全5パーツ */
+  partTypes?: PartType[];
+  /** 印刷柄 (星柄の蓋など)。未指定は無地 */
+  print?: PrintPattern;
+  /** 印刷の色。print があるときだけ意味を持つ (既定 gold) */
+  printColor?: PrintColor;
 }
 
 /** 色フィルタ条件 */
@@ -65,6 +77,8 @@ export interface Part {
   currentAvailable: boolean;
   locations: string[];
   tags: string[];
+  print?: PrintPattern;
+  printColor?: PrintColor;
 }
 
 export type PartsSelection = Partial<Record<PartType, string>>;

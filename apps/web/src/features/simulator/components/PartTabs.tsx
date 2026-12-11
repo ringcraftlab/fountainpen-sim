@@ -3,6 +3,7 @@ import type { Part, PartType } from '@/types/domain';
 import { PART_TYPES, PART_TYPE_LABELS } from '@/types/domain';
 import { cn } from '@/lib/utils';
 import { useIsOwned } from '@/features/inventory/store';
+import { SwatchStars } from './PartPrint';
 
 interface Props {
   activeTab: PartType;
@@ -79,11 +80,15 @@ export function PartTabs({
                     <Check className="w-2.5 h-2.5" strokeWidth={3} />
                   </span>
                 )}
-                <div
-                  className="w-10 h-10 rounded-full border border-neutral-300 dark:border-neutral-600 shadow-sm"
-                  style={{ background: part.colorHex, opacity }}
-                  aria-hidden="true"
-                />
+                <div className="relative w-10 h-10" aria-hidden="true">
+                  <div
+                    className="w-10 h-10 rounded-full border border-neutral-300 dark:border-neutral-600 shadow-sm"
+                    style={{ background: part.colorHex, opacity }}
+                  />
+                  {part.print === 'stars' && (
+                    <SwatchStars printColor={part.printColor ?? 'gold'} />
+                  )}
+                </div>
                 <span className="text-[11px] leading-tight text-center truncate w-full">
                   {part.name}
                 </span>
